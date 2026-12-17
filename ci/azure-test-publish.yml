@@ -1,0 +1,19 @@
+# Shared steps after every test job: JUnit results to the Tests tab, reports and
+# traceability results as pipeline artifacts (also when tests failed).
+parameters:
+  - name: suite
+    type: string
+
+steps:
+  - task: PublishTestResults@2
+    condition: always()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: reports/junit-${{ parameters.suite }}.xml
+      testRunTitle: ${{ parameters.suite }} tests
+  - publish: reports/trace
+    artifact: trace-${{ parameters.suite }}
+    condition: always()
+  - publish: reports
+    artifact: reports-${{ parameters.suite }}
+    condition: always()

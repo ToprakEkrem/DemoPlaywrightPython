@@ -1,0 +1,176 @@
+# System requirements for the Airspace Zone Manager (demo baseline AZM-SRS 1.0).
+# Each requirement must be verified by at least one test (forward traceability)
+# and each test must reference at least one requirement (backward traceability).
+#
+# verification: T = Test, A = Analysis, I = Inspection, D = Demonstration
+# criticality:  high | medium | low  (drives test depth and regression priority)
+
+baseline: AZM-SRS 1.0
+requirements:
+  # --- Security / access control ---------------------------------------------
+  - id: REQ-001
+    title: User authentication
+    category: Security
+    criticality: high
+    verification: T
+    text: >
+      Users shall log in with a username and password. Invalid credentials shall be
+      rejected with a generic message that does not reveal whether the username exists.
+
+  - id: REQ-002
+    title: Viewer role is read-only and sees published data only
+    category: Security
+    criticality: high
+    verification: T
+    text: >
+      A user with the viewer role shall be able to read published zones only. Viewers
+      shall not see drafts and shall not be able to create, change or publish zones.
+
+  - id: REQ-003
+    title: Editor role creates and changes drafts
+    category: Security
+    criticality: high
+    verification: T
+    text: >
+      A user with the editor role shall be able to create zones and change or discard
+      drafts. Editors shall not be able to publish.
+
+  - id: REQ-004
+    title: Approver role publishes drafts
+    category: Security
+    criticality: high
+    verification: T
+    text: >
+      A user with the approver role shall be able to publish drafts. Approvers shall not
+      be able to create or change zone data (four-eyes principle).
+
+  - id: REQ-005
+    title: Unauthenticated access is refused
+    category: Security
+    criticality: high
+    verification: T
+    text: >
+      Every data endpoint shall refuse requests without a valid session with HTTP 401.
+
+  # --- Data integrity -----------------------------------------------------------
+  - id: REQ-006
+    title: Vertical limit validation
+    category: Data integrity
+    criticality: high
+    verification: T
+    text: >
+      Lower and upper limits shall be whole numbers of feet between 0 (SFC) and 66000
+      (FL660), and the lower limit shall be strictly below the upper limit.
+
+  - id: REQ-007
+    title: Geometry validation
+    category: Data integrity
+    criticality: high
+    verification: T
+    text: >
+      A zone polygon shall be closed (last point equals first point), have at least 3
+      distinct points and at most 500 points, with latitudes in [-90, 90] and
+      longitudes in [-180, 180].
+
+  - id: REQ-008
+    title: Zone name rules
+    category: Data integrity
+    criticality: medium
+    verification: T
+    text: >
+      Zone names shall have 3 to 50 non-blank characters and shall be unique, compared
+      case-insensitively, across published and draft data.
+
+  # --- Versioning workflow ---------------------------------------------------------
+  - id: REQ-009
+    title: Publication creates a new version
+    category: Versioning
+    criticality: high
+    verification: T
+    text: >
+      Publishing a draft shall create the next version number of the zone. Earlier
+      versions shall be kept unchanged in the version history.
+
+  - id: REQ-010
+    title: Changes are isolated in drafts
+    category: Versioning
+    criticality: high
+    verification: T
+    text: >
+      Changes to a published zone shall be stored as a draft. The published version shall
+      remain unchanged, and remain what viewers see, until the draft is published.
+      Discarding a draft shall restore the published state.
+
+  - id: REQ-011
+    title: Protection against lost updates
+    category: Versioning
+    criticality: high
+    verification: T
+    text: >
+      Every change shall state the revision it is based on. A change based on an outdated
+      revision shall be rejected (HTTP 409) and no data shall be overwritten.
+
+  - id: REQ-012
+    title: Audit trail
+    category: Versioning
+    criticality: high
+    verification: T
+    text: >
+      Each published version shall record who edited it, who published it, and when.
+
+  # --- User interface ---------------------------------------------------------------
+  - id: REQ-013
+    title: Map display of zones
+    category: User interface
+    criticality: medium
+    verification: T
+    text: >
+      The map shall show every published zone visible in the list. For editors and
+      approvers, draft geometry shall be shown and be visually distinct (dashed outline).
+
+  - id: REQ-014
+    title: Degraded mode when the backend is unavailable
+    category: Robustness
+    criticality: high
+    verification: T
+    text: >
+      When the backend cannot be reached or returns a server error, the UI shall keep
+      showing the last known data, show a warning with the data's age, disable editing,
+      and recover when the user retries after the backend is back.
+
+  - id: REQ-015
+    title: Slow backend handling
+    category: Robustness
+    criticality: medium
+    verification: T
+    text: >
+      When the backend does not answer within 3 seconds, the UI shall stop waiting and
+      inform the user, as in degraded mode (REQ-014).
+
+  # --- Non-functional --------------------------------------------------------------
+  - id: REQ-016
+    title: Performance under nominal load
+    category: Performance
+    criticality: medium
+    verification: T
+    text: >
+      With 20 concurrent users (mixed viewers and editors), the 95th percentile response
+      time of the API shall be below 300 ms and the error rate shall be 0 %.
+
+  - id: REQ-017
+    title: Endurance
+    category: Performance
+    criticality: medium
+    verification: T
+    text: >
+      Under sustained load the system shall show no errors, no response-time degradation
+      (late p95 at most 2x the early p95) and no significant memory growth (< 100 MB).
+
+  - id: REQ-018
+    title: Robustness against malformed input
+    category: Robustness
+    criticality: high
+    verification: T
+    text: >
+      Malformed, oversized or wrongly typed input shall be rejected with a 4xx response.
+      The API shall never answer such input with a 5xx error.

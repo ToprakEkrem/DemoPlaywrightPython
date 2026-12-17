@@ -1,0 +1,10 @@
+# Shared steps for every test job: Python, dependencies and the built frontend.
+steps:
+  - task: UsePythonVersion@0
+    inputs: { versionSpec: $(PYTHON_VERSION) }
+  - script: pip install -r requirements.txt
+    displayName: Install Python dependencies
+  - download: current
+    artifact: frontend-dist
+  - script: mkdir -p frontend/dist reports && cp -r $(Pipeline.Workspace)/frontend-dist/. frontend/dist/
+    displayName: Place built frontend

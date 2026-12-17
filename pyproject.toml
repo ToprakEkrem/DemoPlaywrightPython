@@ -1,0 +1,24 @@
+[project]
+name = "airspace-qa-showcase"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["frontend"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, bugbear, imports, pyupgrade, simplify, bandit-style security rules
+select = ["E", "F", "B", "I", "UP", "SIM", "S"]
+ignore = ["B008"]  # FastAPI's Depends() in defaults is the intended pattern
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311", "S603"]  # asserts, demo passwords, random, subprocess are fine in tests
+"backend/app/auth.py" = ["S105"]  # demo accounts, documented
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "support", "pages"]
+
+[tool.bandit]
+exclude_dirs = ["tests", "frontend", ".venv"]

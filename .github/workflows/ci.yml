@@ -1,0 +1,88 @@
+# GitHub Actions equivalent of azure-pipelines.yml, so the pipeline runs publicly on GitHub.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 1 * * *" # nightly regression with a longer endurance run
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: pip install -r requirements.txt
+      - run: ruff check . && ruff format --check .
+      - run: bandit -c pyproject.toml -r backend tools -ll
+      - run: pip-audit -r requirements.txt --strict
+      - run: npm ci && npm audit --audit-level=high
+        working-directory: frontend
+
+  test:
+    runs-on: ubuntu-latest
+    needs: static-analysis
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [api, ui, perf]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: pip install -r requirements.txt
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - if: matrix.suite == 'ui'
+        run: python -m playwright install --with-deps chromium
+      - name: Run ${{ matrix.suite }} tests
+        env:
+          TRACE_SUITE: ${{ matrix.suite }}
+          ENDURANCE_DURATION: ${{ github.event_name == 'schedule' && '1h' || '60s' }}
+        run: >
+          pytest -m ${{ matrix.suite }} -s
+          --junitxml=reports/junit-${{ matrix.suite }}.xml
+          --html=reports/${{ matrix.suite }}-report.html --self-contained-html
+          ${{ matrix.suite == 'ui' && '--tracing retain-on-failure --screenshot only-on-failure --output reports/playwright' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ matrix.suite }}
+          path: reports/
+
+  traceability:
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { pattern: "reports-*", path: downloaded }
+      - name: Traceability gate
+        run: |
+          mkdir -p reports/trace
+          cp downloaded/*/trace/results-*.json reports/trace/
+          pytest --collect-only -q -m "" > /dev/null
+          python tools/traceability.py --require-executed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: traceability-report
+          path: |
+            reports/traceability.html
+            reports/traceability.md

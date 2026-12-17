@@ -1,0 +1,125 @@
+# Azure DevOps pipeline: static analysis -> build -> API / UI / performance tests -> traceability gate.
+# Every test job publishes JUnit results (Tests tab) and its traceability results;
+# the last stage merges them into the Requirements Traceability Matrix and fails the
+# run if any requirement is uncovered or failing.
+
+trigger:
+  branches:
+    include: [main]
+pr:
+  branches:
+    include: [main]
+
+schedules:
+  - cron: "0 1 * * *"          # nightly: full regression + long endurance run
+    displayName: Nightly regression
+    branches:
+      include: [main]
+    always: true
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22.x"
+
+stages:
+  # ------------------------------------------------------------------------
+  - stage: StaticAnalysis
+    displayName: Static analysis & vulnerability scan
+    jobs:
+      - job: Scan
+        steps:
+          - task: UsePythonVersion@0
+            inputs: { versionSpec: $(PYTHON_VERSION) }
+          - task: NodeTool@0
+            inputs: { versionSpec: $(NODE_VERSION) }
+          - script: pip install -r requirements.txt
+            displayName: Install Python tools
+          - script: ruff check . && ruff format --check .
+            displayName: Lint & format (ruff)
+          - script: bandit -c pyproject.toml -r backend tools -ll
+            displayName: Security static analysis (bandit, fails on medium+)
+          - script: pip-audit -r requirements.txt --strict
+            displayName: Python dependency vulnerabilities (pip-audit)
+          - script: npm ci && npm audit --audit-level=high
+            workingDirectory: frontend
+            displayName: npm dependency vulnerabilities (fails on high+)
+
+  # ------------------------------------------------------------------------
+  - stage: Build
+    dependsOn: []
+    jobs:
+      - job: Frontend
+        steps:
+          - task: NodeTool@0
+            inputs: { versionSpec: $(NODE_VERSION) }
+          - script: npm ci && npm run build
+            workingDirectory: frontend
+          - publish: frontend/dist
+            artifact: frontend-dist
+
+  # ------------------------------------------------------------------------
+  - stage: Test
+    dependsOn: Build
+    jobs:
+      - job: Api
+        displayName: API tests
+        steps:
+          - template: ci/azure-test-setup.yml
+          - script: pytest -m api --junitxml=reports/junit-api.xml --html=reports/api-report.html --self-contained-html
+            env: { TRACE_SUITE: api }
+            displayName: Run API tests
+          - template: ci/azure-test-publish.yml
+            parameters: { suite: api }
+
+      - job: Ui
+        displayName: UI tests (Playwright)
+        steps:
+          - template: ci/azure-test-setup.yml
+          - script: python -m playwright install --with-deps chromium
+            displayName: Install browser
+          - script: >
+              pytest -m ui --junitxml=reports/junit-ui.xml --html=reports/ui-report.html --self-contained-html
+              --tracing retain-on-failure --screenshot only-on-failure --video retain-on-failure
+              --output reports/playwright
+            env: { TRACE_SUITE: ui }
+            displayName: Run UI tests
+          - template: ci/azure-test-publish.yml
+            parameters: { suite: ui }
+
+      - job: Performance
+        displayName: Performance & endurance (Locust)
+        steps:
+          - template: ci/azure-test-setup.yml
+          - script: pytest -m perf -s --junitxml=reports/junit-perf.xml
+            env:
+              TRACE_SUITE: perf
+              ENDURANCE_DURATION: ${{ iif(eq(variables['Build.Reason'], 'Schedule'), '1h', '60s') }}
+            displayName: Run Locust load & endurance tests
+          - template: ci/azure-test-publish.yml
+            parameters: { suite: perf }
+
+  # ------------------------------------------------------------------------
+  - stage: Traceability
+    displayName: Requirements traceability gate
+    dependsOn: Test
+    condition: succeededOrFailed()
+    jobs:
+      - job: Matrix
+        steps:
+          - task: UsePythonVersion@0
+            inputs: { versionSpec: $(PYTHON_VERSION) }
+          - script: pip install -r requirements.txt
+          - download: current
+            patterns: "trace-*/**"
+          - script: |
+              mkdir -p reports/trace
+              cp $(Pipeline.Workspace)/trace-*/results-*.json reports/trace/
+              pytest --collect-only -q -m "" > /dev/null   # builds reports/trace/catalog.json
+              python tools/traceability.py --require-executed
+            displayName: Build traceability matrix (fails on gaps)
+          - publish: reports
+            artifact: traceability-report
+            condition: always()

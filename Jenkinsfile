@@ -7,6 +7,7 @@ pipeline {
     stages {
         stage('Setup') {
             steps {
+                sh 'rm -rf reports && mkdir reports'  // drop the committed snapshot: only this run's results count
                 sh 'pip install -r requirements.txt'
                 sh 'python -m playwright install chromium'  // match the installed Playwright version
                 sh 'cd frontend && npm ci && npm run build'

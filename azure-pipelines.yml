@@ -115,8 +115,10 @@ stages:
           - download: current
             patterns: "trace-*/**"
           - script: |
-              mkdir -p reports/trace
-              cp $(Pipeline.Workspace)/trace-*/results-*.json reports/trace/
+              rm -rf reports && mkdir -p reports/trace   # drop the committed snapshot
+              for suite in api ui perf; do
+                cp "$(Pipeline.Workspace)/trace-$suite/results-$suite.json" reports/trace/
+              done
               pytest --collect-only -q -m "" > /dev/null   # builds reports/trace/catalog.json
               python tools/traceability.py --require-executed
             displayName: Build traceability matrix (fails on gaps)

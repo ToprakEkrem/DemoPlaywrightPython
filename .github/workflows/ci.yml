@@ -47,6 +47,9 @@ jobs:
         working-directory: frontend
       - if: matrix.suite == 'ui'
         run: python -m playwright install --with-deps chromium
+      # reports/ in Git is a snapshot of a local run: CI must only use the results of this run
+      - name: Clear committed report snapshot
+        run: rm -rf reports && mkdir reports
       - name: Run ${{ matrix.suite }} tests
         env:
           TRACE_SUITE: ${{ matrix.suite }}
@@ -75,8 +78,10 @@ jobs:
         with: { pattern: "reports-*", path: downloaded }
       - name: Traceability gate
         run: |
-          mkdir -p reports/trace
-          cp downloaded/*/trace/results-*.json reports/trace/
+          rm -rf reports && mkdir -p reports/trace
+          for suite in api ui perf; do
+            cp "downloaded/reports-$suite/trace/results-$suite.json" reports/trace/
+          done
           pytest --collect-only -q -m "" > /dev/null
           python tools/traceability.py --require-executed
       - uses: actions/upload-artifact@v4

@@ -6,5 +6,8 @@ steps:
     displayName: Install Python dependencies
   - download: current
     artifact: frontend-dist
-  - script: mkdir -p frontend/dist reports && cp -r $(Pipeline.Workspace)/frontend-dist/. frontend/dist/
+  - script: mkdir -p frontend/dist && cp -r $(Pipeline.Workspace)/frontend-dist/. frontend/dist/
     displayName: Place built frontend
+  # reports/ in Git is a snapshot of a local run: CI must only use the results of this run
+  - script: rm -rf reports && mkdir reports
+    displayName: Clear committed report snapshot

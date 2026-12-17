@@ -16,14 +16,14 @@ covered and passed, 148/148 test cases passed**.
 
 | Report | Read on GitHub | Interactive version (GitHub Pages) |
 |---|---|---|
-| Requirements traceability matrix | [`reports/traceability.md`](reports/traceability.md) | `reports/traceability.html` |
-| Test results dashboard (Allure) | — | `reports/allure-report/index.html` |
-| Load test (Locust) | — | `reports/perf/load.html` |
-| Endurance test (Locust) | — | `reports/perf/endurance.html` |
+| Requirements traceability matrix | [`reports/traceability.md`](reports/traceability.md) | [traceability.html](https://toprakekrem.github.io/DemoPlaywrightPython/reports/traceability.html) |
+| Test results dashboard (Allure) | — | [allure-report](https://toprakekrem.github.io/DemoPlaywrightPython/reports/allure-report/index.html) |
+| Load test (Locust) | — | [load.html](https://toprakekrem.github.io/DemoPlaywrightPython/reports/perf/load.html) |
+| Endurance test (Locust) | — | [endurance.html](https://toprakekrem.github.io/DemoPlaywrightPython/reports/perf/endurance.html) |
 | Test summary report, Release 1.0 | [`docs/test-report-R1.0.md`](docs/test-report-R1.0.md) | — |
 
-GitHub shows `.html` files as source code. Open the interactive reports through GitHub Pages
-(`https://<user>.github.io/<repo>/reports/...`), or download the repository and double-click them.
+GitHub shows `.html` files as source code, so the interactive reports are served through
+GitHub Pages (links above). The Allure report is about 17 MB and takes a moment to load.
 
 ## What is in here
 

@@ -39,12 +39,14 @@ $env:TRACE_SUITE = "functional"
 Invoke-Step "API + UI tests" {
     & $Python -m pytest -m "api or ui" --html=reports/test-report.html --self-contained-html `
         --junitxml=reports/junit.xml --tracing retain-on-failure --screenshot only-on-failure `
-        --output reports/playwright @extra
+        --output reports/playwright --alluredir reports/allure-results @extra
 }
 
 if (-not $SkipPerf) {
     $env:TRACE_SUITE = "perf"
-    Invoke-Step "Performance + endurance (Locust)" { & $Python -m pytest -m perf -s --junitxml=reports/junit-perf.xml }
+    Invoke-Step "Performance + endurance (Locust)" {
+        & $Python -m pytest -m perf -s --junitxml=reports/junit-perf.xml --alluredir reports/allure-results
+    }
 }
 Remove-Item Env:TRACE_SUITE
 
@@ -52,11 +54,14 @@ $gate = @()
 if (-not $SkipPerf) { $gate += "--require-executed" }
 Invoke-Step "Traceability gate" { & $Python tools/traceability.py @gate }
 
+# Settings in allurerc.mjs: single-file report in reports/allure-report/index.html
+Invoke-Step "Allure report" { npx --yes allure generate reports/allure-results --clean }
+
 Write-Host ""
 if ($failed.Count -eq 0) { Write-Host "ALL STEPS PASSED" -ForegroundColor Green }
 else { Write-Host "FAILED STEPS: $($failed -join ', ')" -ForegroundColor Red }
 
 if ($NoOpen) { exit $failed.Count }
 Start-Process (Join-Path $root "reports\traceability.html")
-Start-Process (Join-Path $root "reports\test-report.html")
+Start-Process (Join-Path $root "reports\allure-report\index.html")
 if (Test-Path reports\perf\load.html) { Start-Process (Join-Path $root "reports\perf\load.html") }

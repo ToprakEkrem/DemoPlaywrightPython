@@ -1,0 +1,21 @@
+{
+  "suite": "perf",
+  "results": [
+    {
+      "nodeid": "tests/perf/test_performance.py::test_api_meets_response_time_target_under_nominal_load",
+      "reqs": [
+        "REQ-016"
+      ],
+      "outcome": "passed",
+      "duration_s": 20.655
+    },
+    {
+      "nodeid": "tests/perf/test_performance.py::test_no_degradation_or_memory_growth_under_sustained_load",
+      "reqs": [
+        "REQ-017"
+      ],
+      "outcome": "passed",
+      "duration_s": 40.709
+    }
+  ]
+}

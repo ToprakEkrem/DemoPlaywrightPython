@@ -9,6 +9,22 @@ requirements → test cases → automation → CI quality gates → formal relea
 
 > Fictional demo data: shapes and limits are approximate and not for operational use.
 
+## Latest results (no need to run anything)
+
+The [`reports/`](reports/) folder holds the evidence of the latest full run: **18/18 requirements
+covered and passed, 148/148 test cases passed**.
+
+| Report | Read on GitHub | Interactive version (GitHub Pages) |
+|---|---|---|
+| Requirements traceability matrix | [`reports/traceability.md`](reports/traceability.md) | `reports/traceability.html` |
+| Test results dashboard (Allure) | — | `reports/allure-report/index.html` |
+| Load test (Locust) | — | `reports/perf/load.html` |
+| Endurance test (Locust) | — | `reports/perf/endurance.html` |
+| Test summary report, Release 1.0 | [`docs/test-report-R1.0.md`](docs/test-report-R1.0.md) | — |
+
+GitHub shows `.html` files as source code. Open the interactive reports through GitHub Pages
+(`https://<user>.github.io/<repo>/reports/...`), or download the repository and double-click them.
+
 ## What is in here
 
 | | What | Where |
@@ -55,14 +71,16 @@ npm --prefix frontend run build
 Run everything (static analysis, API + UI tests, performance, traceability gate) and open the reports:
 
 ```powershell
-.\scripts\run-all.ps1 -Python .\.venv\Scripts\python.exe
+powershell -ExecutionPolicy Bypass -File .\scripts\run-all.ps1 -Python .\.venv\Scripts\python.exe
 ```
 
 Start the application for a live demo (http://127.0.0.1:8000):
 
 ```powershell
-.\scripts\start-app.ps1 -Python .\.venv\Scripts\python.exe
+powershell -ExecutionPolicy Bypass -File .\scripts\start-app.ps1 -Python .\.venv\Scripts\python.exe
 ```
+
+(`-ExecutionPolicy Bypass` is needed because Windows blocks local `.ps1` scripts by default.)
 
 Demo accounts: `viewer / viewer123`, `editor / editor123`, `approver / approver123`.
 
@@ -75,6 +93,20 @@ pytest -m ui --headed --slowmo 300   # watch the browser tests
 pytest -m perf -s                    # Locust load + endurance
 python tools/traceability.py --require-executed
 ```
+
+### Test report (Allure)
+
+Every run writes Allure results to `reports/allure-results`. `run-all.ps1` turns them into one
+HTML file, `reports/allure-report/index.html`, which opens with a double-click. Tests are grouped
+by suite → requirement category → requirement, using the same `@pytest.mark.req` markers as the
+traceability matrix. Severity is derived from the requirement's criticality.
+
+```powershell
+npx allure generate reports/allure-results --clean   # settings in allurerc.mjs
+```
+
+A test that verifies several requirements appears under each of them, so the group totals add
+up to more than the number of tests.
 
 ## Design choices worth discussing
 

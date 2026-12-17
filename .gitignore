@@ -5,5 +5,8 @@ __pycache__/
 .ruff_cache/
 node_modules/
 frontend/dist/
-reports/
+# reports/ is committed on purpose: a snapshot of the latest full run, so reviewers can
+# read the results without running anything. Only the raw Allure input is left out
+# (844 small JSON files, already rendered into reports/allure-report/index.html).
+reports/allure-results/
 test-results/

@@ -17,8 +17,10 @@ import sys
 import time
 from pathlib import Path
 
+import allure
 import httpx
 import pytest
+import yaml
 
 from support.api_client import AirspaceApi
 from support.users import APPROVER, EDITOR, EDITOR_2, VIEWER
@@ -124,6 +126,36 @@ viewer = _client_fixture(VIEWER)
 editor = _client_fixture(EDITOR)
 editor2 = _client_fixture(EDITOR_2)
 approver = _client_fixture(APPROVER)
+
+
+# ----- Allure report labels ----------------------------------------------------------
+
+REQUIREMENTS = {
+    r["id"]: r
+    for r in yaml.safe_load((ROOT / "requirements" / "system-requirements.yaml").read_text(encoding="utf-8"))[
+        "requirements"
+    ]
+}
+SUITE_NAMES = {"api": "API tests", "ui": "UI tests (Playwright)", "perf": "Performance (Locust)"}
+SEVERITY = {"high": allure.severity_level.CRITICAL, "medium": allure.severity_level.NORMAL}
+
+
+@pytest.fixture(autouse=True)
+def _allure_labels(request):
+    """Group tests in the Allure report by requirement category (epic) and requirement (feature),
+    using the same @pytest.mark.req markers as the traceability matrix."""
+    item = request.node
+    reqs = [REQUIREMENTS[r] for r in _reqs(item) if r in REQUIREMENTS]
+    allure.dynamic.title(_title(item))
+    allure.dynamic.parent_suite(SUITE_NAMES.get(Path(str(item.fspath)).parent.name, "Other"))
+    for req in reqs:
+        allure.dynamic.epic(req["category"])
+        allure.dynamic.feature(f"{req['id']} {req['title']}")
+    if reqs:
+        worst = "high" if any(r["criticality"] == "high" for r in reqs) else "medium"
+        allure.dynamic.severity(SEVERITY[worst])
+    if item.get_closest_marker("smoke"):
+        allure.dynamic.tag("smoke")
 
 
 # ----- traceability plugin -------------------------------------------------------

@@ -32,6 +32,7 @@ GitHub Pages (links above). The Allure report is about 17 MB and takes a moment 
 | 📋 | 18 system requirements with IDs, criticality and verification method | [`requirements/system-requirements.yaml`](requirements/system-requirements.yaml) |
 | 📝 | Test plan (scope, techniques, entry/exit criteria, release cycle, risks) | [`docs/test-plan.md`](docs/test-plan.md) |
 | 📊 | Test summary report for Release 1.0, including 2 real defects found | [`docs/test-report-R1.0.md`](docs/test-report-R1.0.md) |
+| 🤖 | How Playwright's AI agents (planner, generator, healer) would fit, with review rules | [`docs/playwright-agents.md`](docs/playwright-agents.md) |
 | 🔗 | Requirements traceability matrix generator + CI gate | [`tools/traceability.py`](tools/traceability.py) |
 | 🔌 | 120 API tests: permission matrix, boundary values, versioning, concurrency, robustness | [`tests/api/`](tests/api/) |
 | 🎭 | 26 Playwright tests: page objects, multi-user end-to-end, map checks, fault injection | [`tests/ui/`](tests/ui/) |
